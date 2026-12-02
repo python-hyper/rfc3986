@@ -298,3 +298,37 @@ def test_validating_rfc_4007_ipv6_zone_ids():
     assert uri.host == "[::1%25eth0]"
 
     validators.Validator().check_validity_of("host").validate(uri)
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "[::256.1.1.1]",
+        "[::ffff:999.999.999.999]",
+        "[1:2:3:4:5:6:300.1.1.1]",
+        "[::256.1.1.1%25eth0]",
+    ],
+)
+def test_ipv6_with_out_of_range_embedded_ipv4_is_invalid(host):
+    """An embedded IPv4 in an IPv6 literal must have octets in 0-255.
+
+    The ls32 of an IPv6 address may be written as an embedded IPv4address
+    (RFC 3986 Section 3.2.2), whose dec-octets are each limited to 0-255.
+    """
+    uri = rfc3986.uri_reference("https://%s" % host)
+    with pytest.raises(exceptions.InvalidComponentsError):
+        validators.Validator().check_validity_of("host").validate(uri)
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "[::255.255.255.255]",
+        "[::ffff:192.0.2.1]",
+        "[1:2:3:4:5:6:1.2.3.4]",
+    ],
+)
+def test_ipv6_with_valid_embedded_ipv4_is_valid(host):
+    """A valid embedded IPv4 in an IPv6 literal is still accepted."""
+    uri = rfc3986.uri_reference("https://%s" % host)
+    validators.Validator().check_validity_of("host").validate(uri)
