@@ -337,7 +337,20 @@ def host_is_valid(host: t.Optional[str], require: bool = False) -> bool:
     if validated and host is not None and misc.IPv4_MATCHER.match(host):
         return valid_ipv4_host_address(host)
     elif validated and host is not None and misc.IPv6_MATCHER.match(host):
-        return misc.IPv6_NO_RFC4007_MATCHER.match(host) is not None
+        if misc.IPv6_NO_RFC4007_MATCHER.match(host) is None:
+            return False
+        # The least-significant 32 bits of an IPv6 address may be written as
+        # an embedded IPv4address, e.g. "[::ffff:192.0.2.1]". RFC 3986 Section
+        # 3.2.2 limits each dec-octet of that IPv4address to 0-255, but the
+        # IPv6 grammar does not enforce the range, so check it explicitly (as
+        # is already done for a bare IPv4 host above).
+        inner = host[1:-1]  # strip the surrounding "[" and "]"
+        zone = inner.find("%")  # drop any RFC 6874 ZoneID before the check
+        if zone != -1:
+            inner = inner[:zone]
+        if "." in inner:
+            return valid_ipv4_host_address(inner.rsplit(":", 1)[-1])
+        return True
     return validated
 
 
