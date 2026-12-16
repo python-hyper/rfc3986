@@ -125,6 +125,10 @@ class URIReference(misc.URIReferenceBase, URIMixin):
         naive_equality = tuple(self) == tuple(other_ref)
         return naive_equality or self.normalized_equality(other_ref)
 
+    def __ne__(self, other: object) -> bool:
+        """Compare this reference to another for inequality."""
+        return not self.__eq__(other)
+
     def normalize(self) -> "URIReference":
         """Normalize this reference as described in Section 6.2.2.
 
