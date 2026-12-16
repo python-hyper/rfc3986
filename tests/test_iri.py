@@ -59,6 +59,14 @@ def test_iri_equality_special_cases():
         rfc3986.iri_reference("http://ẞ.com") == 1
 
 
+def test_iri_inequality_agrees_with_equality():
+    iri = rfc3986.iri_reference("http://Bücher.de")
+    assert iri == "http://Bücher.de"
+    assert not (iri != "http://Bücher.de")
+    with pytest.raises(TypeError):
+        iri != 1
+
+
 @requires_idna
 @pytest.mark.parametrize(
     "iri",

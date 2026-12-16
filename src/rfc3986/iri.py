@@ -83,6 +83,10 @@ class IRIReference(misc.URIReferenceBase, uri.URIMixin):
         # See http://tools.ietf.org/html/rfc3986#section-6.2
         return tuple(self) == tuple(other_ref)
 
+    def __ne__(self, other: object) -> bool:
+        """Compare this reference to another for inequality."""
+        return not self.__eq__(other)
+
     def _match_subauthority(self) -> t.Optional[t.Match[str]]:
         return misc.ISUBAUTHORITY_MATCHER.match(self.authority)
 

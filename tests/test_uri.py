@@ -239,6 +239,15 @@ def test_uri_comparison_raises_TypeError(basic_uri):
         uri == 1
 
 
+def test_uri_inequality_agrees_with_equality():
+    uri = URIReference.from_string("http://example.test/a")
+    other = "HTTP://EXAMPLE.TEST/a"
+    assert uri == other
+    assert not (uri != other)
+    with pytest.raises(TypeError):
+        uri != 1
+
+
 class TestURIReferenceComparesToURIReferences:
     def test_same_basic_uri(self, basic_uri):
         uri = URIReference.from_string(basic_uri)
