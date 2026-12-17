@@ -11,6 +11,7 @@
 # implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+# Modified 2026-12-17: test explicit zero ports across parse and copy APIs.
 import pytest
 
 import rfc3986
@@ -182,3 +183,137 @@ class TestParseResultBytes:
             lazy_normalize=False,
         )
         assert uri.unsplit() == b"http:/path"
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+@pytest.mark.parametrize("port", [0, 80, None])
+@pytest.mark.parametrize("factory", ["from_string", "from_parts"])
+def test_preserves_explicit_zero_port(result_class, port, factory):
+    suffix = "" if port is None else f":{port}"
+    text = f"http://example.com{suffix}/path"
+    if factory == "from_string":
+        result = result_class.from_string(text)
+    else:
+        result = result_class.from_parts(
+            scheme="http", host="example.com", port=port, path="/path"
+        )
+    expected = text.encode() if result_class is pr.ParseResultBytes else text
+    assert result.port == port
+    assert result.unsplit() == expected
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+@pytest.mark.parametrize(
+    "changes, expected",
+    [
+        ({"host": "other.example"}, "http://other.example:0/path"),
+        ({"userinfo": "user:pass"}, "http://user:pass@example.com:0/path"),
+        ({"path": "/other"}, "http://example.com:0/other"),
+        ({"port": None}, "http://example.com/path"),
+    ],
+)
+def test_copy_preserves_or_explicitly_removes_zero_port(
+    result_class, changes, expected
+):
+    result = result_class.from_string("http://example.com:0/path")
+    copied = result.copy_with(**changes)
+    expected = (
+        expected.encode() if result_class is pr.ParseResultBytes else expected
+    )
+    assert copied.unsplit() == expected
+    assert copied.port == (None if changes.get("port", 0) is None else 0)
+    assert result.unsplit() == (
+        b"http://example.com:0/path"
+        if result_class is pr.ParseResultBytes
+        else "http://example.com:0/path"
+    )
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+@pytest.mark.parametrize("original_port", [0, 80])
+def test_copy_replaces_nonzero_port_with_zero(result_class, original_port):
+    result = result_class.from_string(
+        f"http://example.com:{original_port}/path"
+    )
+    copied = result.copy_with(port=0)
+    assert copied.port == 0
+    assert copied.unsplit() == (
+        b"http://example.com:0/path"
+        if result_class is pr.ParseResultBytes
+        else "http://example.com:0/path"
+    )
+
+
+def test_parse_result_encode_preserves_zero_port():
+    result = pr.ParseResult.from_string("http://example.com:0/path")
+    encoded = result.encode()
+    assert encoded.port == 0
+    assert encoded.unsplit() == b"http://example.com:0/path"
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "http://example.com:/path",
+        "http://user@example.com:/path",
+        "http://[::1]:/path",
+    ],
+)
+def test_tolerant_empty_port_keeps_legacy_none(result_class, text):
+    result = result_class.from_string(text, strict=False)
+    assert result.port is None
+    assert result.reference.unsplit() == text
+    with pytest.raises(exceptions.InvalidAuthority):
+        result_class.from_string(text, strict=True)
+
+
+@pytest.mark.parametrize(
+    "result_class, port",
+    [
+        (pr.ParseResult, ""),
+        (pr.ParseResultBytes, ""),
+        (pr.ParseResultBytes, b""),
+    ],
+)
+def test_copy_with_empty_port_keeps_legacy_absence(result_class, port):
+    result = result_class.from_string("http://example.com:80/path")
+    copied = result.copy_with(port=port)
+    assert copied.port is None
+    assert copied.unsplit() == (
+        b"http://example.com/path"
+        if result_class is pr.ParseResultBytes
+        else "http://example.com/path"
+    )
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+@pytest.mark.parametrize("original_port", [0, 80])
+def test_copy_with_false_port_keeps_legacy_absence(
+    result_class, original_port
+):
+    result = result_class.from_string(
+        f"http://example.com:{original_port}/path"
+    )
+    copied = result.copy_with(port=False)
+    assert copied.port is None
+    assert copied.unsplit() == (
+        b"http://example.com/path"
+        if result_class is pr.ParseResultBytes
+        else "http://example.com/path"
+    )
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+def test_copy_with_integer_subclass_zero(result_class):
+    class ZeroPort(int):
+        pass
+
+    result = result_class.from_string("http://example.com:80/path")
+    copied = result.copy_with(port=ZeroPort(0))
+    assert copied.port == 0
+    assert copied.unsplit() == (
+        b"http://example.com:0/path"
+        if result_class is pr.ParseResultBytes
+        else "http://example.com:0/path"
+    )

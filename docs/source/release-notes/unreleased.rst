@@ -1,6 +1,7 @@
 2.x.y - 202z-aa-bb
 ------------------
 
-- *Add Items here*
+- Preserve explicit port zero in ``ParseResult`` and ``ParseResultBytes``
+  when parsing, encoding, and copying URI components.
 
 .. links below here
