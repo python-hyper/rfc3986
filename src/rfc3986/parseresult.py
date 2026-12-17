@@ -37,6 +37,11 @@ PARSED_COMPONENTS = (
 )
 
 
+def _is_zero_port(port: object) -> bool:
+    """Return whether a port is integer zero, excluding boolean values."""
+    return isinstance(port, int) and not isinstance(port, bool) and port == 0
+
+
 class ParseResultMixin(t.Generic[t.AnyStr]):
     if t.TYPE_CHECKING:
         userinfo: t.Optional[t.AnyStr]
@@ -58,7 +63,7 @@ class ParseResultMixin(t.Generic[t.AnyStr]):
             attributes[p] for p in ("userinfo", "host", "port")
         )
         if self.userinfo != userinfo or self.host != host or self.port != port:
-            if port is not None:
+            if port or _is_zero_port(port):
                 port = f"{port}"
             return normalizers.normalize_authority(
                 (
@@ -128,7 +133,7 @@ class ParseResult(
             scheme or None,
             userinfo or None,
             host,
-            port,
+            port if _is_zero_port(port) else port or None,
             path or None,
             query,
             fragment,
@@ -312,7 +317,7 @@ class ParseResultBytes(
             scheme or None,
             userinfo or None,
             host,
-            port,
+            port if _is_zero_port(port) else port or None,
             path or None,
             query or None,
             fragment or None,

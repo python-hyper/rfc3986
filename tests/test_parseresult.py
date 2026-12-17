@@ -246,3 +246,66 @@ def test_parse_result_encode_preserves_zero_port():
     encoded = result.encode()
     assert encoded.port == 0
     assert encoded.unsplit() == b"http://example.com:0/path"
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "http://example.com:/path",
+        "http://user@example.com:/path",
+        "http://[::1]:/path",
+    ],
+)
+def test_tolerant_empty_port_keeps_legacy_none(result_class, text):
+    result = result_class.from_string(text, strict=False)
+    assert result.port is None
+    assert result.reference.unsplit() == text
+    with pytest.raises(exceptions.InvalidAuthority):
+        result_class.from_string(text, strict=True)
+
+
+@pytest.mark.parametrize(
+    "result_class, port",
+    [
+        (pr.ParseResult, ""),
+        (pr.ParseResultBytes, ""),
+        (pr.ParseResultBytes, b""),
+    ],
+)
+def test_copy_with_empty_port_keeps_legacy_absence(result_class, port):
+    result = result_class.from_string("http://example.com:80/path")
+    copied = result.copy_with(port=port)
+    assert copied.port is None
+    assert copied.unsplit() == (
+        b"http://example.com/path"
+        if result_class is pr.ParseResultBytes
+        else "http://example.com/path"
+    )
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+def test_copy_with_false_port_keeps_legacy_absence(result_class):
+    result = result_class.from_string("http://example.com:80/path")
+    copied = result.copy_with(port=False)
+    assert copied.port is None
+    assert copied.unsplit() == (
+        b"http://example.com/path"
+        if result_class is pr.ParseResultBytes
+        else "http://example.com/path"
+    )
+
+
+@pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
+def test_copy_with_integer_subclass_zero(result_class):
+    class ZeroPort(int):
+        pass
+
+    result = result_class.from_string("http://example.com:80/path")
+    copied = result.copy_with(port=ZeroPort(0))
+    assert copied.port == 0
+    assert copied.unsplit() == (
+        b"http://example.com:0/path"
+        if result_class is pr.ParseResultBytes
+        else "http://example.com:0/path"
+    )
