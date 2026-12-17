@@ -11,6 +11,7 @@
 # implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+# Modified 2026-12-17: preserve explicit zero ports when parsing and copying.
 """Module containing the urlparse compatibility logic."""
 
 import typing as t
@@ -57,7 +58,7 @@ class ParseResultMixin(t.Generic[t.AnyStr]):
             attributes[p] for p in ("userinfo", "host", "port")
         )
         if self.userinfo != userinfo or self.host != host or self.port != port:
-            if port:
+            if port is not None:
                 port = f"{port}"
             return normalizers.normalize_authority(
                 (
@@ -127,7 +128,7 @@ class ParseResult(
             scheme or None,
             userinfo or None,
             host,
-            port or None,
+            port,
             path or None,
             query,
             fragment,
@@ -311,7 +312,7 @@ class ParseResultBytes(
             scheme or None,
             userinfo or None,
             host,
-            port or None,
+            port,
             path or None,
             query or None,
             fragment or None,
