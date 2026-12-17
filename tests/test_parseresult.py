@@ -230,8 +230,11 @@ def test_copy_preserves_or_explicitly_removes_zero_port(
 
 
 @pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
-def test_copy_replaces_nonzero_port_with_zero(result_class):
-    result = result_class.from_string("http://example.com:80/path")
+@pytest.mark.parametrize("original_port", [0, 80])
+def test_copy_replaces_nonzero_port_with_zero(result_class, original_port):
+    result = result_class.from_string(
+        f"http://example.com:{original_port}/path"
+    )
     copied = result.copy_with(port=0)
     assert copied.port == 0
     assert copied.unsplit() == (
@@ -285,8 +288,13 @@ def test_copy_with_empty_port_keeps_legacy_absence(result_class, port):
 
 
 @pytest.mark.parametrize("result_class", [pr.ParseResult, pr.ParseResultBytes])
-def test_copy_with_false_port_keeps_legacy_absence(result_class):
-    result = result_class.from_string("http://example.com:80/path")
+@pytest.mark.parametrize("original_port", [0, 80])
+def test_copy_with_false_port_keeps_legacy_absence(
+    result_class, original_port
+):
+    result = result_class.from_string(
+        f"http://example.com:{original_port}/path"
+    )
     copied = result.copy_with(port=False)
     assert copied.port is None
     assert copied.unsplit() == (

@@ -62,7 +62,12 @@ class ParseResultMixin(t.Generic[t.AnyStr]):
         userinfo, host, port = (
             attributes[p] for p in ("userinfo", "host", "port")
         )
-        if self.userinfo != userinfo or self.host != host or self.port != port:
+        if (
+            self.userinfo != userinfo
+            or self.host != host
+            or self.port != port
+            or _is_zero_port(self.port) != _is_zero_port(port)
+        ):
             if port or _is_zero_port(port):
                 port = f"{port}"
             return normalizers.normalize_authority(
