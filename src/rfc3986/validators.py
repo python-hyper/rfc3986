@@ -254,6 +254,11 @@ def ensure_one_of(
 ) -> None:
     """Assert that the uri's attribute is one of the allowed values."""
     value = getattr(uri, attribute)
+    if value is not None:
+        if attribute == "scheme":
+            value = normalizers.normalize_scheme(value)
+        elif attribute == "host":
+            value = normalizers.normalize_host(value)
     if value is not None and allowed_values and value not in allowed_values:
         raise exceptions.UnpermittedComponentError(
             attribute,
