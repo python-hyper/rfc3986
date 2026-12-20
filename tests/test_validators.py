@@ -206,6 +206,24 @@ def test_allowed_hosts_and_schemes(uri, failed_component):
 @pytest.mark.parametrize(
     "uri",
     [
+        rfc3986.uri_reference("https://example.com/"),
+        rfc3986.uri_reference("HTTPS://example.com/"),
+        rfc3986.uri_reference("https://EXAMPLE.COM/"),
+    ],
+)
+def test_allowed_hosts_and_schemes_are_case_insensitive(uri):
+    """Verify allowed schemes and hosts match regardless of case."""
+    validator = (
+        validators.Validator()
+        .allow_schemes("https")
+        .allow_hosts("example.com")
+    )
+    validator.validate(uri)
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
         rfc3986.uri_reference("https://github.com/sigmavirus24"),
         rfc3986.uri_reference("ssh://github.com/sigmavirus24"),
         rfc3986.uri_reference("ssh://ssh@github.com:22/sigmavirus24"),
