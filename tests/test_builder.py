@@ -290,6 +290,22 @@ def test_extend_query_with(uri, extend_with, expected_query):
     assert parse_qs(uribuilder.query) == expected_query
 
 
+@pytest.mark.parametrize(
+    "query, extend_with, expected",
+    [
+        ("a=", [("b", "c")], "a=&b=c"),
+        ("a=", [], "a="),
+        ("a", [("b", "")], "a=&b="),
+    ],
+)
+def test_extend_query_with_preserves_blank_values(
+    query, extend_with, expected
+):
+    """Verify blank existing values are kept when extending a query."""
+    uribuilder = builder.URIBuilder(query=query).extend_query_with(extend_with)
+    assert uribuilder.query == expected
+
+
 def test_finalize():
     """Verify the whole thing."""
     uri = (
